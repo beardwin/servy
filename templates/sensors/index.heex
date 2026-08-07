@@ -1,0 +1,11 @@
+<h1>Sensors</h1>
+
+<h3>Cam feeds</h3>
+<ul>
+  <%= for snapshot <- snapshots do %>
+    <li>
+      <h5><%= snapshot.camera_name %></h5>
+      <img src={snapshot.image_url} alt={"Snapshot from #{snapshot.camera_name}"}/>
+    </li>
+  <% end %>
+</ul>

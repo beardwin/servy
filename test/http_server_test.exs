@@ -10,27 +10,28 @@ defmodule HttpServerTest do
   end
 
   test "can handle incoming requests" do
-    parent = self()
-    max_reqs = 5
-
-    for _ <- 1..max_reqs do
-      spawn(fn ->
-        response = request(:get, "/wildthings")
-        send(parent, response)
-      end)
+    assert_successful_response = fn {:ok, response} ->
+      assert response.status == 200
+      assert response.body == "Bears, Lions, Tigers"
     end
 
-    for _ <- 1..max_reqs do
-      receive do
-        {:ok, response} ->
-          assert response.status == 200
-          assert response.body == "Bears, Lions, Tigers"
-      end
-    end
+    1..5
+    |> Enum.map(fn _ -> Task.async(fn -> fetch(:get, "/wildthings") end) end)
+    |> Enum.map(&Task.await/1)
+    |> Enum.each(&assert_successful_response.(&1))
   end
 
-  defp request(method, path) do
+  defp fetch(method, path) do
     Finch.build(method, "http://localhost:4000#{path}")
     |> Finch.request(HttpServerTestPool)
+  end
+
+  test "sanity check various endpoints" do
+    assert_successful_response = fn {:ok, response} -> assert response.status == 200 end
+
+    ["/sensors", "/wildthings", "/wildlife", "/about", "/bears", "/api/bears", "/bears/1"]
+    |> Enum.map(&Task.async(fn -> fetch(:get, &1) end))
+    |> Enum.map(&Task.await/1)
+    |> Enum.each(&assert_successful_response.(&1))
   end
 end
