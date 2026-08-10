@@ -1,0 +1,16 @@
+<table border="1">
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Amount</th>
+    </tr>
+  </thead>
+  <tbody>
+    <%= for {name, amount} <- pledges do %>
+      <tr>
+        <td><%= name %></td>
+        <td>$<%= amount %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

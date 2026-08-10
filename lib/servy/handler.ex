@@ -68,6 +68,10 @@ defmodule Servy.Handler do
     Servy.PledgeController.index(convo)
   end
 
+  defp route(%Convo{path: "/pledges/new"} = convo) do
+    Servy.PledgeController.new(convo)
+  end
+
   defp route(%Convo{method: "POST", path: "/pledges"} = convo) do
     Servy.PledgeController.create(convo, convo.params)
   end

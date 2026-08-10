@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Make a Pledge</title>
+</head>
+<body>
+  <h1>Pledge Your Fealty</h1>
+  
+  <form action="/pledges" method="POST">
+    <p>
+      <label for="name">Name:</label><br>
+      <input type="text" id="name" name="name" placeholder="Your name" required />
+    </p>
+    <p>
+      <label for="amount">Amount:</label><br>
+      <input type="number" id="amount" name="amount" placeholder="Amount" min="1" required />
+    </p>
+    <button type="submit">Pledge</button>
+  </form>
+</body>
+</html>
