@@ -5,7 +5,6 @@ defmodule HttpServerTest do
 
   setup_all do
     _ = spawn(Server, :start, [4000])
-    Finch.start_link(name: HttpServerTestPool)
     :ok
   end
 
@@ -22,8 +21,7 @@ defmodule HttpServerTest do
   end
 
   defp fetch(method, path) do
-    Finch.build(method, "http://localhost:4000#{path}")
-    |> Finch.request(HttpServerTestPool)
+    Req.request(method: method, url: "http://localhost:4000#{path}")
   end
 
   test "sanity check various endpoints" do

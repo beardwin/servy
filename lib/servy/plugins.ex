@@ -28,6 +28,8 @@ defmodule Servy.Plugins do
       Logger.warning("Route not found: #{path}")
     end
 
+    Servy.LostUserServer.bump_count(path)
+
     convo
   end
 

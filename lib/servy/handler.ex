@@ -26,22 +26,54 @@ defmodule Servy.Handler do
     |> format_response
   end
 
-  defp route(%Convo{method: "GET", path: "/sensors"} = convo) do
-    SensorsController.index(convo)
-    # bigfoot_task = Task.async(fn -> Servy.Tracker.get_location("bigfoot") end)
-
-    # snapshots =
-    #   ["cam-1", "cam-2", "cam-3"]
-    #   |> Enum.map(&Task.async(fn -> VideoCam.get_snapshot(&1) end))
-    #   |> Enum.map(&Task.await(&1))
-
-    # where_is_bigfoot = Task.await(bigfoot_task)
-
-    # %{conv | status: 200, resp_body: inspect({snapshots, where_is_bigfoot})}
+  defp route(%Convo{path: "/404s"} = convo) do
+    %{convo | resp_body: inspect(Servy.LostUserServer.get_all_counts())}
   end
 
-  defp route(%Convo{method: "GET", path: "/kaboom"}) do
-    raise "Kaboom!"
+  defp route(%Convo{path: "/about"} = convo) do
+    serve_file("about.html", convo)
+  end
+
+  defp route(%Convo{method: "GET", path: "/api/bears"} = convo) do
+    Servy.Api.BearController.index(convo)
+  end
+
+  defp route(%Convo{method: "POST", path: "/api/bears"} = convo) do
+    Servy.Api.BearController.create(convo)
+  end
+
+  defp route(%Convo{path: "/bears"} = convo) do
+    BearController.index(convo)
+  end
+
+  defp route(%Convo{method: "POST", path: "/bears"} = convo) do
+    BearController.create(convo, convo.params)
+  end
+
+  defp route(%Convo{path: "/bears/new"} = convo) do
+    serve_file("form.html", convo)
+  end
+
+  defp route(%Convo{method: "DELETE", path: "/bears/" <> id} = convo) do
+    params = Map.put(convo.params, "id", id)
+    BearController.delete(convo, params)
+  end
+
+  defp route(%Convo{path: "/bears/" <> id} = convo) do
+    params = Map.put(convo.params, "id", id)
+    BearController.show(convo, params)
+  end
+
+  defp route(%Convo{method: "GET", path: "/pledges"} = convo) do
+    Servy.PledgeController.index(convo)
+  end
+
+  defp route(%Convo{method: "POST", path: "/pledges"} = convo) do
+    Servy.PledgeController.create(convo, convo.params)
+  end
+
+  defp route(%Convo{path: "/faq"} = convo) do
+    serve_file("about.html", convo)
   end
 
   defp route(%Convo{path: "/hibernate/" <> time} = convo) do
@@ -50,50 +82,20 @@ defmodule Servy.Handler do
     %{convo | resp_body: "I'm awake!"}
   end
 
-  defp route(%Convo{path: "/wildthings"} = convo) do
-    %{convo | resp_body: "Bears, Lions, Tigers"}
+  defp route(%Convo{method: "GET", path: "/kaboom"}) do
+    raise "Kaboom!"
+  end
+
+  defp route(%Convo{path: "/sensors"} = convo) do
+    SensorsController.index(convo)
   end
 
   defp route(%Convo{path: "/wildlife"} = convo) do
     %{convo | resp_body: "Bears, Lions, Tigers"}
   end
 
-  defp route(%Convo{path: "/about"} = convo) do
-    serve_file("about.html", convo)
-  end
-
-  defp route(%Convo{path: "/faq"} = convo) do
-    serve_file("about.html", convo)
-  end
-
-  defp route(%Convo{path: "/bears"} = convo) do
-    BearController.index(convo)
-  end
-
-  defp route(%Convo{path: "/api/bears"} = convo) do
-    Servy.Api.BearController.index(convo)
-  end
-
-  defp route(%Convo{method: "POST", path: "/api/bears"} = convo) do
-    Servy.Api.BearController.create(convo)
-  end
-
-  defp route(%Convo{path: "/bears/new"} = convo) do
-    serve_file("form.html", convo)
-  end
-
-  defp route(%Convo{path: "/bears/" <> id} = convo) do
-    params = Map.put(convo.params, "id", id)
-    BearController.show(convo, params)
-  end
-
-  defp route(%Convo{method: "DELETE", path: "/bears/" <> id} = convo) do
-    params = Map.put(convo.params, "id", id)
-    BearController.delete(convo, params)
-  end
-
-  defp route(%Convo{method: "POST", path: "/bears"} = convo) do
-    BearController.create(convo, convo.params)
+  defp route(%Convo{path: "/wildthings"} = convo) do
+    %{convo | resp_body: "Bears, Lions, Tigers"}
   end
 
   defp route(%Convo{path: path} = convo) do
@@ -106,94 +108,6 @@ defmodule Servy.Handler do
     #{format_response_headers(convo)}
     \r
     #{convo.resp_body}
-    """
-  end
-end
-
-defmodule Servy.Handler.TestRequests do
-  def about_req do
-    """
-    GET /about HTTP/1.1
-    Host: example.com
-    User-Agent: ExampleBrowser/1.0
-    Accept: */*
-
-    """
-  end
-
-  def wildlife_req do
-    """
-    GET /wildlife HTTP/1.1
-    Host: example.com
-    User-Agent: ExampleBrowser/1.0
-    Accept: */*
-
-    """
-  end
-
-  def bears_req do
-    """
-    GET /bears HTTP/1.1
-    Host: example.com
-    User-Agent: ExampleBrowser/1.0
-    Accept: */*
-
-    """
-  end
-
-  def bears_new_req do
-    """
-    GET /bears/new HTTP/1.1
-    Host: example.com
-    User-Agent: ExampleBrowser/1.0
-    Accept: */*
-
-    """
-  end
-
-  def bears_1_req do
-    """
-    GET /bears?id=1 HTTP/1.1
-    Host: example.com
-    User-Agent: ExampleBrowser/1.0
-    Accept: */*
-
-    """
-  end
-
-  def bear_req do
-    """
-    GET /bears/1 HTTP/1.1
-    Host: example.com
-    User-Agent: ExampleBrowser/1.0
-    Accept: */*
-
-    """
-  end
-
-  def bears_post do
-    """
-    POST /bears HTTP/1.1
-    Host: example.com
-    User-Agent: ExampleBrowser/1.0
-    Accept: */*
-    Content-Type: application/x-www-form-urlencoded
-    Content-Length: 21
-
-    name=Baloo&type=Brown
-    """
-  end
-
-  def del_req do
-  end
-
-  def bigfoot_req do
-    """
-    GET /bigfoot HTTP/1.1
-    Host: example.com
-    User-Agent: ExampleBrowser/1.0
-    Accept: */*
-
     """
   end
 end

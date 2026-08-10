@@ -24,7 +24,7 @@ defmodule Servy.MixProject do
       {:jason, "~> 1.4"},
       {:faker, "~> 0.19.0"},
       {:mdex, "~> 0.13.5"},
-      {:finch, "~> 0.23.0"}
+      {:req, "~> 0.5.0"}
     ]
   end
 end

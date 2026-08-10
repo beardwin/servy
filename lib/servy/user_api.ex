@@ -9,25 +9,24 @@ defmodule UserApi do
     "https://jsonplaceholder.typicode.com/users/#{URI.encode(id)}"
   end
 
-  @spec build_request(String.t(), Finch.Request.method()) :: Finch.Request.t()
+  @spec build_request(String.t(), atom()) :: Req.Request.t()
   def build_request(uri, method \\ :get) do
-    Finch.build(method, uri)
+    Req.new(method: method, url: uri)
   end
 
-  @spec send_request(String.t(), Finch.Request.method()) :: Finch.Response.t()
+  @spec send_request(String.t(), atom()) :: {:ok, Req.Response.t()} | {:error, Exception.t()}
   def send_request(uri, method \\ :get) do
-    Finch.start_link(name: UserApiExercise)
-    Finch.build(method, uri) |> Finch.request(UserApiExercise)
+    Req.request(method: method, url: uri)
   end
 
-  def handle_response({:ok, %Finch.Response{status: 200, body: body}}) do
-    Jason.decode!(body)
+  def handle_response({:ok, %Req.Response{status: 200, body: body}}) do
+    body
     |> get_in(["address", "city"])
     |> then(&{:ok, &1})
   end
 
-  def handle_response({:ok, %Finch.Response{status: _status, body: body}}) do
-    Jason.decode(body, keys: :atoms) |> get_in([:messages])
+  def handle_response({:ok, %Req.Response{status: _status, body: body}}) do
+    get_in(body, ["messages"])
   end
 
   def handle_response({:error, %{reason: reason}}) do
