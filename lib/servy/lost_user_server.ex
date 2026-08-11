@@ -1,54 +1,62 @@
 defmodule Servy.LostUserServer do
+  @moduledoc """
+  A server that tracks how many times each request path has been visited.
+
+  Counts are stored in-memory and can be incremented, queried individually,
+  or retrieved all at once.
+  """
+
+  alias Servy.GenericServer
+
   @name __MODULE__
+  @callback_module __MODULE__
 
-  def listen_loop(four_oh_fours) do
-    receive do
-      {sender, :bump_count, path} ->
-        new_state = Map.update(four_oh_fours, path, 1, fn val -> val + 1 end)
-        send(sender, {:response, {path, Map.get(new_state, path)}})
-        listen_loop(new_state)
-
-      {sender, :get_count, path} ->
-        count = Map.get(four_oh_fours, path, 0)
-        send(sender, {:response, {path, count}})
-
-        listen_loop(four_oh_fours)
-
-      {sender, :get_all_counts} ->
-        send(sender, {:response, four_oh_fours})
-
-        listen_loop(four_oh_fours)
-    end
-  end
-
+  @doc """
+  Starts the lost user server process.
+  """
+  @spec start() :: pid()
   def start() do
-    pid = spawn(__MODULE__, :listen_loop, [%{}])
-    Process.register(pid, @name)
-    pid
+    GenericServer.start(@callback_module, %{}, @name)
   end
 
+  @doc """
+  Increments the visit count for the given `path`.
+  """
+  @spec bump_count(String.t()) :: {String.t(), integer()}
   def bump_count(path) do
-    send(@name, {self(), :bump_count, path})
-
-    receive do
-      {:response, {_path, count}} -> {path, count}
-    end
+    GenericServer.call(@name, {:bump_count, path})
   end
 
+  @doc """
+  Returns the visit count for the given `path`.
+  """
+  @spec get_count(String.t()) :: integer()
   def get_count(path) do
-    send(@name, {self(), :get_count, path})
-
-    receive do
-      {:response, {^path, count}} -> count
-    end
+    GenericServer.call(@name, {:get_count, path})
   end
 
+  @doc """
+  Returns all path counts as a map.
+  """
+  @spec get_all_counts() :: map()
   def get_all_counts() do
-    send(@name, {self(), :get_all_counts})
+    GenericServer.call(@name, :get_all_counts)
+  end
 
-    receive do
-      {:response, all_counts} ->
-        all_counts
-    end
+  @doc false
+  def handle_call({:bump_count, path}, state) do
+    new_state = Map.update(state, path, 1, fn val -> val + 1 end)
+    {{path, Map.get(new_state, path)}, new_state}
+  end
+
+  @doc false
+  def handle_call({:get_count, path}, state) do
+    count = Map.get(state, path, 0)
+    {count, state}
+  end
+
+  @doc false
+  def handle_call(:get_all_counts, state) do
+    {state, state}
   end
 end

@@ -1,54 +1,32 @@
-defmodule Servy.GenericServer do
-  def start(callback_module, initial_state, name) do
-    IO.puts("Starting the pledge server...")
-    pid = spawn(__MODULE__, :listen_loop, [initial_state, callback_module])
-    Process.register(pid, name)
-    pid
-  end
-
-  def call(pid, message) do
-    send(pid, {:call, self(), message})
-
-    receive do
-      {:response, response} -> response
-    end
-  end
-
-  def cast(pid, message) do
-    send(pid, {:cast, self(), message})
-  end
-
-  def listen_loop(state, callback_module) do
-    receive do
-      {:call, sender, message} when is_pid(sender) ->
-        {response, new_state} = callback_module.handle_call(message, state)
-        send(sender, {:response, response})
-        listen_loop(new_state, callback_module)
-
-      {:cast, async_message} ->
-        new_state = callback_module.handle_cast(async_message, state)
-        listen_loop(new_state, callback_module)
-
-      unexpected ->
-        IO.puts("Unexpected message: #{inspect(unexpected)}")
-        listen_loop(state, callback_module)
-    end
-  end
-end
-
 defmodule Servy.PledgeServer do
   require Logger
   alias Servy.GenericServer
 
+  @moduledoc """
+  A pledge server that manages pledges via a generic server process.
+
+  Pledges are stored in-memory and can be created, queried, and cleared.
+  Each new pledge is also sent to an external pledge service.
+  """
+
   @name __MODULE__
+  @callback_module __MODULE__
   @pledge_service "https://jsonplaceholder.typicode.com/posts"
 
   # Client interface functions
 
+  @doc """
+  Starts the pledge server process.
+  """
+  @spec start() :: pid()
   def start() do
-    Servy.GenericServer.start(__MODULE__, [], @name)
+    Servy.GenericServer.start(@callback_module, [], @name)
   end
 
+  @doc """
+  Seeds the server with five sample pledges.
+  """
+  @spec seed() :: :ok
   def seed() do
     alias Servy.PledgeServer
 
@@ -59,44 +37,63 @@ defmodule Servy.PledgeServer do
     PledgeServer.create_pledge("grace", 50)
   end
 
+  @doc """
+  Creates a new pledge for `name` with the given `amount`.
+  """
+  @spec create_pledge(String.t(), number()) :: term()
   def create_pledge(name, amount) do
     GenericServer.call(@name, {:create_pledge, name, amount})
   end
 
+  @doc """
+  Returns the most recent pledges from the server's state.
+  """
+  @spec recent_pledges() :: list()
   def recent_pledges() do
-    # returns the most recent pledges from cache
     GenericServer.call(@name, :recent_pledges)
   end
 
+  @doc """
+  Returns the total amount of all pledges.
+  """
+  @spec total_pledged() :: number()
   def total_pledged() do
-    GenericServer.send(@name, :total_pledged)
+    GenericServer.call(@name, :total_pledged)
   end
 
+  @doc """
+  Clears all pledges from the server's state.
+  """
+  @spec clear() :: :ok
   def clear do
     GenericServer.cast(@name, :clear)
   end
 
   # Server callbacks
 
+  @doc false
   def handle_call({:create_pledge, name, amount}, state) do
     {:ok, id} = send_pledge_to_service(name, amount)
     new_state = [{name, amount} | Enum.take(state, 2)]
     {id, new_state}
   end
 
+  @doc false
   def handle_call(:recent_pledges, state), do: {state, state}
 
+  @doc false
   def handle_call(:total_pledged, state) do
     totals = Enum.map(state, &elem(&1, 1)) |> Enum.sum()
     {totals, state}
   end
 
+  @doc false
   def handle_cast(:clear, _state) do
     []
   end
 
+  @doc false
   def send_pledge_to_service(name, amount) do
-    # send pledge to external service 
     result =
       Req.post(@pledge_service,
         json: %{title: "New Pledge", body: "#{name} pledged $#{amount}"}
