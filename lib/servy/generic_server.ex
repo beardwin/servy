@@ -23,7 +23,7 @@ defmodule Servy.GenericServer do
   @doc """
   Sends a synchronous message to the server and waits for a response.
   """
-  @spec call(pid(), term()) :: term()
+  @spec call(pid() | atom(), term()) :: term()
   def call(pid, message) do
     send(pid, {:call, self(), message})
 
@@ -35,7 +35,7 @@ defmodule Servy.GenericServer do
   @doc """
   Sends an asynchronous message to the server.
   """
-  @spec cast(pid(), term()) :: :ok
+  @spec cast(pid() | atom(), term()) :: :ok
   def cast(pid, message) do
     send(pid, {:cast, self(), message})
   end
@@ -53,8 +53,8 @@ defmodule Servy.GenericServer do
         listen_loop(new_state, callback_module)
 
       unexpected ->
-        IO.puts("Unexpected message: #{inspect(unexpected)}")
-        listen_loop(state, callback_module)
+        new_state = callback_module.handle_info(unexpected, state)
+        listen_loop(new_state, callback_module)
     end
   end
 end

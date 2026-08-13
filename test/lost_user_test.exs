@@ -4,7 +4,8 @@ defmodule LostUserTest do
   alias Servy.LostUserServer
 
   setup do
-    pid = LostUserServer.start()
+    {:ok, pid} = LostUserServer.start()
+    IO.inspect(pid)
 
     on_exit(fn ->
       ref = Process.monitor(pid)

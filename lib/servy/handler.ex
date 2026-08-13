@@ -91,7 +91,8 @@ defmodule Servy.Handler do
   end
 
   defp route(%Convo{path: "/sensors"} = convo) do
-    SensorsController.index(convo)
+    sensor_data = Servy.SensorServer.get_sensor_data()
+    %{convo | resp_body: inspect(sensor_data)}
   end
 
   defp route(%Convo{path: "/wildlife"} = convo) do

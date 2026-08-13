@@ -4,7 +4,7 @@ defmodule PledgeServerTest do
   alias Servy.PledgeServer
 
   setup do
-    pid = PledgeServer.start()
+    {:ok, pid} = PledgeServer.start()
 
     on_exit(fn ->
       ref = Process.monitor(pid)

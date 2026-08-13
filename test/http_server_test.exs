@@ -5,6 +5,7 @@ defmodule HttpServerTest do
 
   setup_all do
     _ = spawn(Server, :start, [4000])
+    {:ok, sensor_pid} = Servy.SensorServer.start()
     :ok
   end
 

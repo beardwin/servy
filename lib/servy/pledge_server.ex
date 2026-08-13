@@ -1,6 +1,11 @@
 defmodule Servy.PledgeServer do
   require Logger
-  alias Servy.GenericServer
+
+  use GenServer
+
+  defmodule State do
+    defstruct cache_size: 3, pledges: []
+  end
 
   @moduledoc """
   A pledge server that manages pledges via a generic server process.
@@ -18,9 +23,9 @@ defmodule Servy.PledgeServer do
   @doc """
   Starts the pledge server process.
   """
-  @spec start() :: pid()
+  @spec start() :: {:ok, pid()} | {:error, any()}
   def start() do
-    Servy.GenericServer.start(@callback_module, [], @name)
+    GenServer.start(@callback_module, %State{}, name: @name)
   end
 
   @doc """
@@ -42,7 +47,7 @@ defmodule Servy.PledgeServer do
   """
   @spec create_pledge(String.t(), number()) :: term()
   def create_pledge(name, amount) do
-    GenericServer.call(@name, {:create_pledge, name, amount})
+    GenServer.call(@name, {:create_pledge, name, amount})
   end
 
   @doc """
@@ -50,7 +55,7 @@ defmodule Servy.PledgeServer do
   """
   @spec recent_pledges() :: list()
   def recent_pledges() do
-    GenericServer.call(@name, :recent_pledges)
+    GenServer.call(@name, :recent_pledges)
   end
 
   @doc """
@@ -58,7 +63,15 @@ defmodule Servy.PledgeServer do
   """
   @spec total_pledged() :: number()
   def total_pledged() do
-    GenericServer.call(@name, :total_pledged)
+    GenServer.call(@name, :total_pledged)
+  end
+
+  @doc """
+  Updates the cache's capacity to the desired size
+  """
+  @spec set_cache_size(number) :: :ok
+  def set_cache_size(cache_size) do
+    GenServer.cast(@name, {:set_cache_size, cache_size})
   end
 
   @doc """
@@ -66,30 +79,55 @@ defmodule Servy.PledgeServer do
   """
   @spec clear() :: :ok
   def clear do
-    GenericServer.cast(@name, :clear)
+    GenServer.cast(@name, :clear)
   end
 
   # Server callbacks
 
-  @doc false
-  def handle_call({:create_pledge, name, amount}, state) do
+  @impl true
+  def init(state) do
+    pledges = fetch_recent_pledges_from_service()
+    new_state = %{state | pledges: pledges}
+    {:ok, new_state}
+  end
+
+  @impl true
+  def handle_info(message, state) do
+    IO.puts("Can't touch this! #{inspect(message)}")
+    {:noreply, state}
+  end
+
+  @impl true
+  def handle_call({:create_pledge, name, amount}, _from, state) do
     {:ok, id} = send_pledge_to_service(name, amount)
-    new_state = [{name, amount} | Enum.take(state, 2)]
-    {id, new_state}
+    pledges = [{name, amount} | Enum.take(state.pledges, state.cache_size - 1)]
+    new_state = %{state | pledges: pledges}
+
+    {:reply, id, new_state}
   end
 
-  @doc false
-  def handle_call(:recent_pledges, state), do: {state, state}
-
-  @doc false
-  def handle_call(:total_pledged, state) do
-    totals = Enum.map(state, &elem(&1, 1)) |> Enum.sum()
-    {totals, state}
+  @impl true
+  def handle_call(:recent_pledges, _from, state) do
+    {:reply, state.pledges, state}
   end
 
-  @doc false
-  def handle_cast(:clear, _state) do
-    []
+  @impl true
+  def handle_call(:total_pledged, _from, state) do
+    totals = Enum.map(state.pledge, &elem(&1, 1)) |> Enum.sum()
+    {:reply, totals, state}
+  end
+
+  @impl true
+  def handle_cast(:clear, state) do
+    {:noreply, %{state | pledges: []}}
+  end
+
+  @impl true
+  def handle_cast({:set_cache_size, cache_size}, state) do
+    new_pledges = Enum.take(state.pledges, cache_size)
+    new_state = %{state | cache_size: cache_size, pledges: new_pledges}
+
+    {:noreply, new_state}
   end
 
   @doc false
@@ -107,5 +145,9 @@ defmodule Servy.PledgeServer do
         Logger.error("Failed to pledge to external fealty: #{inspect(reason)}")
         {:error, reason}
     end
+  end
+
+  defp fetch_recent_pledges_from_service do
+    [{"wilma", 15}, {"fred", 30}]
   end
 end
