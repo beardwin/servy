@@ -1,15 +1,17 @@
 defmodule Servy.SensorServer do
-  @name __MODULE__
-  @default_refresh_interval :timer.seconds(5)
-
-  defmodule State do
-    defstruct sensor_data: %{}, refresh_interval: @default_refresh_interval
-  end
-
   use GenServer
 
-  def start do
-    GenServer.start(__MODULE__, %State{}, name: @name)
+  @name __MODULE__
+
+  defmodule State do
+    defstruct sensor_data: %{}, refresh_interval: :timer.minutes(60)
+  end
+
+  def start_link(interval) do
+    IO.puts("Starting the sensor server with #{interval}min refresh...")
+    refresh_interval = :timer.minutes(interval)
+
+    GenServer.start_link(__MODULE__, %State{refresh_interval: refresh_interval}, name: @name)
   end
 
   def get_sensor_data do
@@ -29,8 +31,7 @@ defmodule Servy.SensorServer do
 
     new_state = %{
       state
-      | sensor_data: new_sensor_data,
-        refresh_interval: @default_refresh_interval
+      | sensor_data: new_sensor_data
     }
 
     schedule_refresh(new_state)

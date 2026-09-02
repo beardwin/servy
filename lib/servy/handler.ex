@@ -10,7 +10,6 @@ defmodule Servy.Handler do
   import Servy.FileHandler, only: [serve_file: 2]
   alias Servy.Convo
   alias Servy.BearController
-  alias Servy.SensorsController
 
   @doc """
   Transforms the request into a response.

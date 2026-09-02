@@ -13,9 +13,14 @@ defmodule Servy.LostUserServer do
   @doc """
   Starts the lost user server process.
   """
-  @spec start() :: pid()
-  def start() do
-    GenServer.start(__MODULE__, %{}, name: @name)
+  def start_link(_arg) do
+    IO.puts("Starting the Lost User Server...")
+    GenServer.start_link(__MODULE__, %{}, name: @name)
+  end
+
+  @impl true
+  def init(arg) do
+    {:ok, arg}
   end
 
   @doc """
